@@ -93,7 +93,7 @@ public final class BlueFullAuto extends BaseAuto {
                         intakeSlow(),
                         // 1. Preload at shooting position 1.
                         spinUp(),
-                        aimWhileShooting(shoot1,
+                        new SequentialCommandGroup(
                                 follow(start1ToShoot1),
                                 settleAt(shoot1),
                                 shoot(SHOOT_SECONDS)),
@@ -102,7 +102,7 @@ public final class BlueFullAuto extends BaseAuto {
                         collectAtFlower(flowerPrep1ToFlower1),
                         // 3. Shooting position 2 (the splitter stays down).
                         spinUp(),
-                        aimWhileShooting(shoot2,
+                        new SequentialCommandGroup(
                                 follow(flower1ToShoot2, PATH_SPEED_FRACTION, LONG_PATH_TIMEOUT_MS),
                                 settleAt(shoot2),
                                 new WaitCommand((long) (WAIT_BEFORE_SHOOT_2_SECONDS * 1000)),
@@ -112,7 +112,7 @@ public final class BlueFullAuto extends BaseAuto {
                         collectAtFlower(flowerPrep2ToFlower2),
                         // 5. Back to shooting position 2.
                         spinUp(),
-                        aimWhileShooting(shoot2,
+                        new SequentialCommandGroup(
                                 follow(flower2ToShoot2),
                                 settleAt(shoot2),
                                 new WaitCommand((long) (WAIT_BEFORE_SHOOT_2_SECONDS * 1000)),

@@ -16,9 +16,9 @@ Compiling proves the code builds. It does not prove deployment, sensor calibrati
 
 ## Hardware names
 
-Motors `frontLeft`, `frontRight`, `backLeft`, `backRight`, `shooterLeft`, `shooterRight`, `intake`; positional servo `gate`; continuous-rotation servo `splitter`; OctoQuad MK2 `octoquad` (type OctoQuadFTC).
+Motors `frontLeft`, `frontRight`, `backLeft`, `backRight`, `shooterLeft`, `shooterRight`, `intake`; positional servo `gate`; continuous-rotation servo `splitter`; OctoQuad MK2 `octoquad` (type OctoQuadFTC). The gate servo's feedback wire may be on an analog input `gateFeedback`; it is optional.
 
-Configure `splitter` as a Servo in Robot Configuration, with the physical servo in continuous-rotation mode. `Servo.setPosition()` supplies rotation commands, not angles: deploy defaults to 1.0, retract to 0.0, and neutral to 0.5 (direction is FORWARD). Calibrate `Intake.SPLITTER_DEPLOY_POSITION`, `SPLITTER_RETRACT_POSITION`, `SPLITTER_STOP_POSITION`, and the separate `SPLITTER_DEPLOY_SECONDS` / `SPLITTER_RETRACT_SECONDS` travel times in Panels. Deploy/retract times currently default to 0.75/0.76 seconds; measure them for the mechanism. A nonpositive or nonfinite duration disables that movement. Initialization sends neutral. Each accepted D-pad up press switches deploy/retract direction and starts its timer; expiry sends neutral without blocking driving. Presses during movement are discarded, requiring a release and a fresh press afterward. Invalid or disabled movements do not toggle the target. OpMode STOP also sends neutral. FLOWER collection uses the deploy timer and sends neutral when finished or interrupted.
+Configure `splitter` as a Servo in Robot Configuration, with the physical servo in continuous-rotation mode. `Servo.setPosition()` supplies rotation commands, not angles: deploy defaults to 1.0, retract to 0.0, and neutral to 0.5 (direction is FORWARD). Calibrate `Intake.SPLITTER_DEPLOY_POSITION`, `SPLITTER_RETRACT_POSITION`, `SPLITTER_STOP_POSITION`, and the separate `SPLITTER_DEPLOY_SECONDS` / `SPLITTER_RETRACT_SECONDS` travel times in Panels. Deploy/retract times currently default to 0.75/0.76 seconds; measure them for the mechanism. A nonpositive or nonfinite duration disables that movement. Initialization sends neutral. Each accepted A press switches deploy/retract direction and starts its timer; expiry sends neutral without blocking driving. Presses during movement are discarded, requiring a release and a fresh press afterward. Invalid or disabled movements do not toggle the target. OpMode STOP also sends neutral. FLOWER collection uses the deploy timer and sends neutral when finished or interrupted.
 
 The drive motor names and directions live in one place, the constants at the top of `Drive`. `pedro/Constants` reads the same constants, so the TeleOps and the Pedro follower always agree. Positive power on every wheel must roll the robot forward. In the TeleOps, wheel commands use normalized motor power without drive motor encoders. The Pedro follower also sends power directly.
 
@@ -48,7 +48,7 @@ All TeleOp controls use gamepad 1.
 | LT (hold) | Outtake |
 | RB (hold) | Spin up the flywheel with the gate closed |
 | RT (hold) | Spin up the flywheel and open the gate to feed at speed |
-| D-pad up (press) | Lower or raise Flower (splitter) |
+| A (press) | Lower or raise Flower (splitter) |
 | B (press) | Pedro drives to shoot1 |
 | X (press) | Pedro drives to shoot2 |
 | Y (press) | Reset odometry to the alliance's reset pose |
@@ -59,6 +59,18 @@ Holding RT takes priority over intake and outtake. Once the flywheel reaches the
 Configure the feeder motor as `preshooter` in the Robot Controller hardware configuration. The preshooter runs alongside the intake during shooting feed in TeleOp and Auto.
 
 ## Field-Centric and Robot-Centric TeleOps
+
+During AUTO INIT, place the released turret by hand. AUTO START samples the Axon Mini MK2 feedback wire and holds that position. The AUTO end guard and STOP release the servo. Initialize either drive TeleOp within the 30-second handoff window to restore the **original AUTO target** at TeleOp START, even if the turret moved during the transition. A standalone TeleOp captures its own placement at START.
+
+Configure the Axon feedback wire as an Analog Input named `turretFeedback` (or set `Turret.FEEDBACK_NAME` before INIT). With the installed direction and PWM range, enter the measured voltages at servo commands 0.05 and 0.95 in `VOLTS_AT_POSITION_005` and `VOLTS_AT_POSITION_095`. Feedback must vary linearly without wrapping across this travel. During INIT the Driver Station shows the voltage and whether the turret can lock. Missing calibration, a missing input, or a reading outside the calibrated range leaves the turret released.
+
+## Gate close check
+
+The gate servo is an Axon MINI MK2, so `Gate` sets the documented 500 us to 2500 us PWM range. After a shot, `CheckGateAfterShot` closes the gate, waits `GATE_TRAVEL_MS`, and judges the closed stop. If the gate did not close, it opens the gate, reverses the intake and preshooter for `CLEAR_REVERSE_MS`, closes the gate again and judges once more; every exit stops the intake and preshooter and commands the gate closed. The check runs at the end of `shoot(feedSeconds)` in AUTO and when RT is released in TeleOp.
+
+`Servo.getPosition()` returns the position the servo was last commanded to, not a measurement, so without the feedback wire the verdict only confirms that closing was commanded; a gate stalled on pollen still reads as closed. Set `CheckGateAfterShot.CLEAR_WITHOUT_FEEDBACK` to clear after every shot in that case, accepting that a clean shot also expels a ball.
+
+The fourth Axon wire is an analog output, so it must be configured as an Analog Input (not a digital device) named `gateFeedback` (or set `Gate.FEEDBACK_NAME`), and `CLOSED_FEEDBACK_VOLTS` must hold the voltage measured with the gate at the closed stop; `CLOSED_TOLERANCE_VOLTS` is the allowed band. Only this measured voltage can detect a gate that did not physically return.
 
 Both run on `PedroDriveTeleOp`: one Pedro follower for manual drive, the B/X paths and the OctoQuad odometry, so the pose, the B/X shooting points, the AUTO handoff and the reset work the same in both, and their settings live in Panels under `PedroDriveTeleOp`. Field-Centric drives relative to the field (below); Robot-Centric drives relative to the robot's facing.
 
@@ -82,7 +94,7 @@ What the base does for the rules:
 - G402: a pose within `OWN_SIDE_MARGIN_IN` of the centre line shows a warning on the Driver Station.
 - G403: everything stops `END_GUARD_SECONDS` before the 30 s mark and again when the OpMode ends.
 - LEAVE 3, PARK 5, HIVE TIP 20: `untilSecondsLeft(command, seconds)` interrupts scoring so the final LEAVE / PARK move always gets its time.
-- `shoot(feedSeconds)` uses the TeleOp gate/intake condition: it spins up with the gate closed and intake stopped, waits for `canOpenGate()`, then starts a `feedSeconds` shooting window. During that window, readiness is checked every loop; a speed drop closes the gate and stops feeding without extending the window. There is no forced-feed timeout. The parking reserve/end guard can interrupt waiting or feeding, and interruption closes the gate and stops intake and shooter.
+- `shoot(feedSeconds)` uses the TeleOp gate/intake condition: it spins up with the gate closed and intake stopped, waits for `canOpenGate()`, then starts a `feedSeconds` shooting window. During that window, readiness is checked every loop; a speed drop closes the gate and stops feeding without extending the window. There is no forced-feed timeout. The parking reserve/end guard can interrupt waiting or feeding, and interruption closes the gate and stops intake and shooter. The sequence ends with the `CheckGateAfterShot` check described above.
 
 The current `pedro/Constants` contains populated localizer and Foresight configuration blocks. Treat the source as the current configuration, and verify it against this robot and the tuning procedure below; the presence of numbers does not establish their calibration or validation status.
 

@@ -44,7 +44,7 @@ public final class BlueShoot1Auto extends BaseAuto {
                 untilSecondsLeft(new SequentialCommandGroup(
                         intakeSlow(),
                         spinUp(),
-                        aimWhileShooting(shoot1,
+                        new SequentialCommandGroup(
                                 follow(startToShoot1),
                                 settleAt(shoot1),
                                 shoot(SHOOT_SECONDS))), PARK_RESERVE_SECONDS),

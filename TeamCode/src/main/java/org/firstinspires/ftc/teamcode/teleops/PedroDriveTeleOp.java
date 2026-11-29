@@ -9,7 +9,6 @@ import com.pedropathing.paths.interpolator.Interpolator;
 import org.firstinspires.ftc.teamcode.autos.Points;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.subsystems.GamepadConfig;
-import org.firstinspires.ftc.teamcode.subsystems.Turret;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
 import org.firstinspires.ftc.teamcode.utils.AutoHandoff;
 
@@ -40,10 +39,6 @@ public abstract class PedroDriveTeleOp extends BaseDriveTeleOp {
     public static double BLUE_RESET_Y_IN = 0.0;
     public static double BLUE_RESET_HEADING_DEG = 0.0;
 
-    // Self-aim keeps its CELL until the robot is this far past the field midline (inches),
-    // so odometry noise near the middle cannot flip the turret between the two CELLS.
-    public static double CELL_SWITCH_MARGIN_IN = 6.0;
-
     protected Follower follower;
     private GamepadConfig controls;
     private Alliance alliance;
@@ -51,8 +46,6 @@ public abstract class PedroDriveTeleOp extends BaseDriveTeleOp {
     private boolean shoot1WasHeld;
     private boolean shoot2WasHeld;
     private boolean resetWasHeld;
-    private boolean cellChosen;
-    private boolean aimAudienceCell;
     private AutoHandoff handoff;
 
     /**
@@ -90,7 +83,6 @@ public abstract class PedroDriveTeleOp extends BaseDriveTeleOp {
         follower = Constants.create(hardwareMap);
         follower.setPose(startPose);
         follower.holdEnd.set(false);
-        cellChosen = false;
     }
 
     @Override
@@ -154,32 +146,6 @@ public abstract class PedroDriveTeleOp extends BaseDriveTeleOp {
             driveManually(forward, lateral, turn);
         }
         follower.update();
-    }
-
-    @Override
-    protected final void aimTurret(Turret turret) {
-        Pose robotPose = follower.pose();
-        if(controls.isTurretLock()){
-            turret.lockTurret();
-        }
-        else if (robotPose != null) {
-            turret.aimAt(robotPose, Points.cellTarget(alliance, chooseAudienceCell(robotPose.y())));
-        }
-    }
-
-    /** Field half whose CELL to aim at, switching only once clearly past the midline. */
-    private boolean chooseAudienceCell(double fieldY) {
-        double midline = Alliance.FIELD_SIZE / 2;
-        double margin = Math.max(0.0, CELL_SWITCH_MARGIN_IN);
-        if (!cellChosen) {
-            aimAudienceCell = fieldY < midline;
-            cellChosen = true;
-        } else if (aimAudienceCell && fieldY > midline + margin) {
-            aimAudienceCell = false;
-        } else if (!aimAudienceCell && fieldY < midline - margin) {
-            aimAudienceCell = true;
-        }
-        return aimAudienceCell;
     }
 
     private Pose shootingTarget(boolean first) {

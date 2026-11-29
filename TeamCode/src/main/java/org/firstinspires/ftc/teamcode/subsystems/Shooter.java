@@ -14,14 +14,14 @@ import org.jetbrains.annotations.NotNull;
 @Configurable
 public final class Shooter extends SubsystemBase {
     // Shared velocity in encoder ticks per second; tune in Panels.
-    public static double SHOOT_VELOCITY = 1420;
+    public static double SHOOT_VELOCITY = 1470;
     // True uses the custom PID below; false uses the Hub's existing velocity controller.
     public static boolean USE_PID = true;
     // Custom PID gains produce motor power from ticks/s error. Tune in Panels;
     // Hub PIDF tuner coefficients are incompatible. Zeros leave the motor off.
-    public static double VELOCITY_P = 0.0045;//original 0.004
+    public static double VELOCITY_P = 0.0043;//original 0.004
     public static double VELOCITY_I = 0;
-    public static double VELOCITY_D = 0;
+    public static double VELOCITY_D = 0.0002;
     // Feedforward adds VELOCITY_F * target ticks/s to the PID power. Start near
     // 1 / (full-power ticks/s), e.g. 1 / 2800 ≈ 0.00036, then lower I.
     public static boolean USE_F = true;
@@ -155,6 +155,10 @@ public final class Shooter extends SubsystemBase {
 
     public void stop() {
         stopPreshooter();
+        stopFlywheel();
+    }
+
+    public void stopFlywheel() {
         if (usingPid) {
             shooterLeft.setPower(0.0);
             shooterRight.setPower(0.0);

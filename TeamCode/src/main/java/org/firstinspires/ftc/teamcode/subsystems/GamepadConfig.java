@@ -52,18 +52,14 @@ public final class GamepadConfig {
         return gamepad1.right_stick_x;
     }
 
-    public boolean isTurretLock(){
-        return gamepad1.dpad_left;
-    }
-
     /** D-pad right (press): switch between field-centric and robot-centric driving. */
     public boolean isDriveModeToggleHeld() {
         return gamepad1.dpad_right;
     }
 
-    /** D-pad up (press): lowers or raises the Flower splitter. */
+    /** A (press): lowers or raises the Flower splitter. */
     public boolean isSplitterHeld() {
-        return gamepad1.dpad_up;
+        return gamepad1.a;
     }
 
     /** Y (press): resets odometry to the alliance's reset pose. */

@@ -66,7 +66,7 @@ public final class BlueCooperationUpAuto extends BaseAuto {
                 untilSecondsLeft(new SequentialCommandGroup(
                         intakeSlow(),
                         spinUp(),
-                        aimWhileShooting(shoot2,
+                        new SequentialCommandGroup(
                                 follow(start2ToShoot2, PATH_SPEED_FRACTION, LONG_PATH_TIMEOUT_MS),
                                 settleAt(shoot2),
                                 waitSeconds(WAIT_BEFORE_FIRST_SHOOT_SECONDS),
@@ -79,7 +79,7 @@ public final class BlueCooperationUpAuto extends BaseAuto {
                         waitSeconds(FLOWER_SECONDS),
                         intakeSlow(),
                         spinUp(),
-                        aimWhileShooting(shoot2,
+                        new SequentialCommandGroup(
                                 follow(flower2ToShoot2, PATH_SPEED_FRACTION, LONG_PATH_TIMEOUT_MS),
                                 settleAt(shoot2),
                                 waitSeconds(WAIT_BEFORE_SHOOT_SECONDS),

@@ -34,19 +34,6 @@ public final class Points {
         };
     }
 
-    /** Selects the alliance's CELL in the audience or scoring half of the Pedro field. */
-    public static Pose cellTarget(Alliance alliance, double fieldY) {
-        return cellTarget(alliance, fieldY < Alliance.FIELD_SIZE / 2);
-    }
-
-    /** The alliance's CELL in the audience half (y below the midline) or the scoring half. */
-    public static Pose cellTarget(Alliance alliance, boolean audienceHalf) {
-        if (alliance == Alliance.BLUE) {
-            return (audienceHalf ? Blue.CELL_AUDIENCE : Blue.CELL_SCORING).toPose();
-        }
-        return (audienceHalf ? Red.CELL_AUDIENCE : Red.CELL_SCORING).toPose();
-    }
-
     /** A field point Panels can edit (unlike Pedro's immutable {@link Pose}). */
     public static final class Point implements PoseSource {
         public double x;
@@ -72,32 +59,27 @@ public final class Points {
         }
 
         // ---------- Waypoints ----------
-        public static Point START = new Point(56.8937, 9.5709, 90);
+        public static Point START = new Point(75, 11.4, 90);
         /** RED counterpart of the delayed BLUE parking start. */
         public static Point START_OUTSIDE_END_ZONE = new Point(64.4134, 134.2953, 270);
         /** Starting location for the Least routine. */
-        public static Point START_2 = new Point(63.46, 132.8, 270);
+        public static Point START_2 = new Point(-24, 91, 270);
         // Shooting headings put the front-facing turret toward the HIVE.
-        public static Point SHOOT_1 = new Point(62.9173, 16.185, 90);
-        public static Point FLOWER_PREP_1 = new Point(26.0669, 48.2323, 180);
-        public static Point FLOWER_1 = new Point(15.752, 49.0591, 180);
-        public static Point SHOOT_2 = new Point(60.2795, 127.3661, 270);
-        public static Point FLOWER_PREP_2 = new Point(49.5709, 119.4134, 90);
-        public static Point FLOWER_2 = new Point(49.3346, 126.5394, 90);
+        public static Point SHOOT_1 = new Point(54.2913, 22.4016, 90);
+        public static Point FLOWER_PREP_1 = new Point(18.779, 50.51, 180);
+        public static Point FLOWER_1 = new Point(9.527, 50.47, 180);
+        public static Point SHOOT_2 = new Point(58.0315, 121.65, 90);
+        public static Point FLOWER_PREP_2 = new Point(47.48, 121, 90);
+        public static Point FLOWER_2 = new Point(47.48, 129.84, 90);
         public static Point SHOOT_2_RETURN = new Point(61.8937, 127.3268, 270);
         public static Point GARDEN_PREP = new Point(33.0748, 9.2559, 180);
         public static Point GARDEN = new Point(10.9488, 9.7283, 180);
         public static Point SHOOT_1_RETURN = new Point(61.6181, 17.248, 90);
         public static Point STOP_1 = new Point(9.5315, 105.1614, 0);
         /** Parking location inside the RED LOADING ZONE. */
-        public static Point STOP_2 = new Point(11, 118.66, 0);
+        public static Point STOP_2 = new Point(-20, 90, 0);
 
-        // Estimated opening centers with the corresponding CELL up. Heading is unused.
-        // FIRST manual Fig. 9-10 puts the HIVE centerlines 25.5 inches apart.
-        public static Point CELL_AUDIENCE = new Point(58.0, 53.0, 0);
-        public static Point CELL_SCORING = new Point(58.0, 88.5, 0);
-
-        // ---------- Bezier control points ----------
+        // ---------- Bezier control points
         /** start2 → shoot2, from RedCooperateUp.pp.json. */
         public static Point START_2_TO_SHOOT_2_CTRL = new Point(26.7085462999709, 123.37946316254681, 0);
         /** flower1 → shoot2, first control point. */
@@ -140,8 +122,6 @@ public final class Points {
         public static final PoseSource SHOOT_1_RETURN = blue(() -> Red.SHOOT_1_RETURN);
         public static final PoseSource STOP_1 = blue(() -> Red.STOP_1);
         public static final PoseSource STOP_2 = blue(() -> Red.STOP_2);
-        public static final PoseSource CELL_AUDIENCE = blue(() -> Red.CELL_SCORING);
-        public static final PoseSource CELL_SCORING = blue(() -> Red.CELL_AUDIENCE);
         public static final PoseSource START_2_TO_SHOOT_2_CTRL = blue(() -> Red.START_2_TO_SHOOT_2_CTRL);
         public static final PoseSource FLOWER_1_TO_SHOOT_2_CTRL_A = blue(() -> Red.FLOWER_1_TO_SHOOT_2_CTRL_A);
         public static final PoseSource FLOWER_1_TO_SHOOT_2_CTRL_B = blue(() -> Red.FLOWER_1_TO_SHOOT_2_CTRL_B);

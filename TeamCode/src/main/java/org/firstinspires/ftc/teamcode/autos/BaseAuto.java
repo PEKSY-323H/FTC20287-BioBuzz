@@ -13,7 +13,6 @@ import com.seattlesolvers.solverslib.command.Command;
 import com.seattlesolvers.solverslib.command.CommandOpMode;
 import com.seattlesolvers.solverslib.command.CommandScheduler;
 import com.seattlesolvers.solverslib.command.InstantCommand;
-import com.seattlesolvers.solverslib.command.ParallelDeadlineGroup;
 import com.seattlesolvers.solverslib.command.RunCommand;
 import com.seattlesolvers.solverslib.command.SequentialCommandGroup;
 import com.seattlesolvers.solverslib.command.WaitUntilCommand;
@@ -21,6 +20,7 @@ import com.seattlesolvers.solverslib.pedroCommand.FollowPathCommand;
 import com.seattlesolvers.solverslib.pedroCommand.TurnToCommand;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.teamcode.commands.CheckGateAfterShot;
 import org.firstinspires.ftc.teamcode.subsystems.Gate;
 import org.firstinspires.ftc.teamcode.subsystems.Intake;
 import org.firstinspires.ftc.teamcode.subsystems.PathFollower;
@@ -119,7 +119,7 @@ public abstract class BaseAuto extends CommandOpMode {
         intake = new Intake(hardwareMap);
         // The gate servo closes here, inside the starting configuration; nothing else moves.
         gate = new Gate(hardwareMap);
-        turret = null;
+        turret = new Turret(hardwareMap);
         routine = buildRoutine();
     }
 
@@ -133,11 +133,13 @@ public abstract class BaseAuto extends CommandOpMode {
         telemetry.addLine("4 POLLEN preloaded. The pose below resets to the start pose at START.");
         addPoseTelemetry();
         addWarningTelemetry();
+        turret.showPlacement(telemetry);
         telemetry.update();
     }
 
     @Override
     public final void preRun() {
+        turret.holdCurrentPosition();
         // Discard whatever the odometry picked up while the robot was being placed.
         follower.setPose(startFieldPose);
         autoTimer.reset();
@@ -164,11 +166,10 @@ public abstract class BaseAuto extends CommandOpMode {
         telemetry.addData("Path completion", follower.getCompletion());
         telemetry.addData("Shooter Velocity Command", shooter.getCommandedVelocity());
         telemetry.addData("Shooter Encoder Mismatch", shooter.isEncoderMismatch());
-        if (turret != null) {
-            telemetry.addData("Turret angle command (deg)", turret.getCommandedAngleDegrees());
-        }
+        telemetry.addData("Turret hold", endGuardTripped ? "released" : turret.getHoldStatus());
         telemetry.addData("Intake Power Command", intake.getCommandedPower());
         telemetry.addData("Gate Position Command", gate.getPosition());
+        telemetry.addData("Gate close check", gate.getCloseCheckStatus());
         addWarningTelemetry();
         telemetry.update();
     }
@@ -176,14 +177,14 @@ public abstract class BaseAuto extends CommandOpMode {
     @Override
     public final void end() {
         // Lets the Field-Centric TeleOp keep "forward = away from the drivers".
-        AutoHandoff.record(follower.getPose(), alliance);
+        AutoHandoff.record(follower.getPose(), alliance, turret.getHeldPosition());
         CommandScheduler.getInstance().cancelAll();
         stopAll();
     }
 
     /** Attempts every stop even if one of them throws, then rethrows the first failure. */
     private void stopAll() {
-        Runnable[] stops = {follower::stop, shooter::stop, intake::stop, intake::stopSplitter, gate::close};
+        Runnable[] stops = {turret::release, follower::stop, shooter::stop, intake::stop, intake::stopSplitter, gate::close};
         RuntimeException failure = null;
         for (Runnable stop : stops) {
             try {
@@ -301,17 +302,6 @@ public abstract class BaseAuto extends CommandOpMode {
                 .withTimeout(timeoutMs);
     }
 
-    /** Tracks the destination half's CELL during the approach, settling and shooting. */
-    protected final Command aimWhileShooting(Pose destination, Command... shootingSequence) {
-        if (turret == null) {
-            turret = new Turret(hardwareMap, false);
-        }
-        Turret aimingTurret = turret;
-        return new ParallelDeadlineGroup(new SequentialCommandGroup(shootingSequence),
-                new RunCommand(() -> aimingTurret.aimAt(follower.getPose(),
-                        Points.cellTarget(alliance, destination.y())), aimingTurret));
-    }
-
     /** Turns in place to a BLUE-side field heading in degrees (converted for RED). */
     protected final Command turnTo(double blueHeadingDegrees) {
         double heading = alliance.headingFromBlue(Math.toRadians(blueHeadingDegrees));
@@ -408,7 +398,7 @@ public abstract class BaseAuto extends CommandOpMode {
                 new WaitUntilCommand(shooter::canOpenGate),
                 new RunCommand(() -> {
                     if (shooter.canOpenGate()) {
-                        gate.open();
+                        gate.openForFeed();
                         intake.runIntakeForShooting();
                         shooter.runPreshooter();
                     } else {
@@ -425,6 +415,6 @@ public abstract class BaseAuto extends CommandOpMode {
                 gate.close();
                 shooter.stop();
             }
-        };
+        }.andThen(new CheckGateAfterShot(gate, intake, shooter));
     }
 }

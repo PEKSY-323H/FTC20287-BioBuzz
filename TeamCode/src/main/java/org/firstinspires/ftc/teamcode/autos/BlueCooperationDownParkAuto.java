@@ -54,7 +54,7 @@ public final class BlueCooperationDownParkAuto extends BaseAuto {
                 untilSecondsLeft(new SequentialCommandGroup(
                         intakeSlow(),
                         spinUp(),
-                        aimWhileShooting(shoot1,
+                        new SequentialCommandGroup(
                                 follow(startToShoot1),
                                 settleAt(shoot1),
                                 shoot(SHOOT_SECONDS)),

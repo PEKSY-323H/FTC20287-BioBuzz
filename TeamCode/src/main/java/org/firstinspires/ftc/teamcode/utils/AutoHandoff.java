@@ -18,15 +18,17 @@ public final class AutoHandoff {
     /** Field pose (frame documented in {@link Alliance}) where AUTO ended. */
     public final Pose pose;
     public final Alliance alliance;
+    public final double turretPosition;
 
-    private AutoHandoff(Pose pose, Alliance alliance) {
+    private AutoHandoff(Pose pose, Alliance alliance, double turretPosition) {
         this.pose = pose;
         this.alliance = alliance;
+        this.turretPosition = turretPosition;
     }
 
     /** Called when an AUTO ends. A null pose (no localizer data) records nothing. */
-    public static synchronized void record(Pose pose, Alliance alliance) {
-        last = pose == null ? null : new AutoHandoff(pose, alliance);
+    public static synchronized void record(Pose pose, Alliance alliance, double turretPosition) {
+        last = pose == null ? null : new AutoHandoff(pose, alliance, turretPosition);
         recordedMs = System.currentTimeMillis();
     }
 

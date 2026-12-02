@@ -34,6 +34,19 @@ public final class Points {
         };
     }
 
+    /** Selects the alliance's CELL in the audience or scoring half of the Pedro field. */
+    public static Pose cellTarget(Alliance alliance, double fieldY) {
+        return cellTarget(alliance, fieldY < Alliance.FIELD_SIZE / 2);
+    }
+
+    /** The alliance's CELL in the audience half (y below the midline) or the scoring half. */
+    public static Pose cellTarget(Alliance alliance, boolean audienceHalf) {
+        if (alliance == Alliance.BLUE) {
+            return (audienceHalf ? Blue.CELL_AUDIENCE : Blue.CELL_SCORING).toPose();
+        }
+        return (audienceHalf ? Red.CELL_AUDIENCE : Red.CELL_SCORING).toPose();
+    }
+
     /** A field point Panels can edit (unlike Pedro's immutable {@link Pose}). */
     public static final class Point implements PoseSource {
         public double x;
@@ -79,6 +92,12 @@ public final class Points {
         /** Parking location inside the RED LOADING ZONE. */
         public static Point STOP_2 = new Point(-20, 90, 0);
 
+        // Estimated opening centers with the corresponding CELL up. Heading is unused.
+        // FIRST manual Fig. 9-10 puts the HIVE centerlines 25.5 inches apart.
+        // Used by the TeleOp turret auto-aim.
+        public static Point CELL_AUDIENCE = new Point(58.0, 53.0, 0);
+        public static Point CELL_SCORING = new Point(58.0, 88.5, 0);
+
         // ---------- Bezier control points
         /** start2 → shoot2, from RedCooperateUp.pp.json. */
         public static Point START_2_TO_SHOOT_2_CTRL = new Point(26.7085462999709, 123.37946316254681, 0);
@@ -122,6 +141,9 @@ public final class Points {
         public static final PoseSource SHOOT_1_RETURN = blue(() -> Red.SHOOT_1_RETURN);
         public static final PoseSource STOP_1 = blue(() -> Red.STOP_1);
         public static final PoseSource STOP_2 = blue(() -> Red.STOP_2);
+        // Rotating 180 degrees swaps the field halves, so the BLUE audience CELL comes from RED scoring.
+        public static final PoseSource CELL_AUDIENCE = blue(() -> Red.CELL_SCORING);
+        public static final PoseSource CELL_SCORING = blue(() -> Red.CELL_AUDIENCE);
         public static final PoseSource START_2_TO_SHOOT_2_CTRL = blue(() -> Red.START_2_TO_SHOOT_2_CTRL);
         public static final PoseSource FLOWER_1_TO_SHOOT_2_CTRL_A = blue(() -> Red.FLOWER_1_TO_SHOOT_2_CTRL_A);
         public static final PoseSource FLOWER_1_TO_SHOOT_2_CTRL_B = blue(() -> Red.FLOWER_1_TO_SHOOT_2_CTRL_B);

@@ -46,8 +46,9 @@ All TeleOp controls use gamepad 1.
 | Right stick X | Turn (scaled by `GamepadConfig.TURN_LIMIT`) |
 | LB (hold) | Intake |
 | LT (hold) | Outtake |
-| RB (hold) | Spin up the flywheel with the gate closed |
-| RT (hold) | Spin up the flywheel and open the gate to feed at speed |
+| RB (hold) | Spin up the flywheel with the gate closed; the turret auto-aims at the alliance CELL |
+| RT (hold) | Spin up the flywheel and open the gate to feed at speed; the turret auto-aims at the alliance CELL |
+| D-pad left (hold, with RB/RT) | Lock the turret to the robot front instead of auto-aiming |
 | A (press) | Lower or raise Flower (splitter) |
 | B (press) | Pedro drives to shoot1 |
 | X (press) | Pedro drives to shoot2 |
@@ -60,7 +61,7 @@ Configure the feeder motor as `preshooter` in the Robot Controller hardware conf
 
 ## Field-Centric and Robot-Centric TeleOps
 
-During AUTO INIT, place the released turret by hand. AUTO START samples the Axon Mini MK2 feedback wire and holds that position. The AUTO end guard and STOP release the servo. Initialize either drive TeleOp within the 30-second handoff window to restore the **original AUTO target** at TeleOp START, even if the turret moved during the transition. A standalone TeleOp captures its own placement at START.
+During AUTO INIT, place the released turret by hand. AUTO START samples the Axon Mini MK2 feedback wire and holds that position. The AUTO end guard and STOP release the servo. Initialize either drive TeleOp within the 30-second handoff window to restore the **original AUTO target** at TeleOp START, even if the turret moved during the transition. A standalone TeleOp, or one after an AUTO that could not read the feedback wire, captures its own placement at START. In TeleOp, holding RB or RT auto-aims the turret at the alliance CELL on the robot's half of the field (front-centred, -90 to +90 degrees; servo 0.5 = robot front); releasing them returns the turret to the position held at START, or to the front when there is none. AUTO does not aim the turret.
 
 Configure the Axon feedback wire as an Analog Input named `turretFeedback` (or set `Turret.FEEDBACK_NAME` before INIT). With the installed direction and PWM range, enter the measured voltages at servo commands 0.05 and 0.95 in `VOLTS_AT_POSITION_005` and `VOLTS_AT_POSITION_095`. Feedback must vary linearly without wrapping across this travel. During INIT the Driver Station shows the voltage and whether the turret can lock. Missing calibration, a missing input, or a reading outside the calibrated range leaves the turret released.
 

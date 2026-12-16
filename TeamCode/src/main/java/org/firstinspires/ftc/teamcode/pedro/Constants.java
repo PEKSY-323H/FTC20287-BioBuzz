@@ -92,8 +92,8 @@ public final class Constants {
      */
     public static OctoQuadConfig localizerConfig = new OctoQuadConfig(c -> {
         c.name.set("octoquad");
-        c.xPodPort.set(1);
-        c.yPodPort.set(0);
+        c.xPodPort.set(7);
+        c.yPodPort.set(6);
         c.ticksPerUnit.set(505.316944406);
         c.xPodOffset.set(4.11);
         c.yPodOffset.set(-5.0);

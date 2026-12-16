@@ -95,14 +95,14 @@ public final class Constants {
         c.xPodPort.set(7);
         c.yPodPort.set(6);
         c.ticksPerUnit.set(505.316944406);
-        c.xPodOffset.set(4.11);
-        c.yPodOffset.set(-5.0);
+        c.xPodOffset.set(1.7716535433070866);
+        c.yPodOffset.set(-7.125984251968504);
         c.xPodDirection.set(OctoQuad.EncoderDirection.FORWARD);
         c.yPodDirection.set(OctoQuad.EncoderDirection.REVERSE);
         c.globalDistanceUnit.set(DistanceUnit.INCH);
         c.offsetUnits.set(DistanceUnit.INCH);
         c.i2cRecoveryMode.set(OctoQuad.I2cRecoveryMode.MODE_1_PERIPH_RST_ON_FRAME_ERR);
-        c.headingScalar.set(1.0079471955361563);
+        c.headingScalar.set(1.0413615340272746);
     });
 
     /** The configured localizer on its own; also what pedro/Tuning hands to the tuners. */

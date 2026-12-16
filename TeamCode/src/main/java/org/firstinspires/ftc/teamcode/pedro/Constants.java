@@ -95,8 +95,8 @@ public final class Constants {
         c.xPodPort.set(1);
         c.yPodPort.set(0);
         c.ticksPerUnit.set(505.316944406);
-        c.xPodOffset.set(-3.484251968503937);
-        c.yPodOffset.set(-6.338582677165355);
+        c.xPodOffset.set(4.11);
+        c.yPodOffset.set(-5.0);
         c.xPodDirection.set(OctoQuad.EncoderDirection.FORWARD);
         c.yPodDirection.set(OctoQuad.EncoderDirection.REVERSE);
         c.globalDistanceUnit.set(DistanceUnit.INCH);

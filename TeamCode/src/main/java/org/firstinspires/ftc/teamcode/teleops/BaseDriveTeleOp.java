@@ -63,9 +63,9 @@ public abstract class BaseDriveTeleOp extends CommandOpMode {
         super.run();
 
         boolean splitterHeld = controls.isSplitterHeld();
-        if (splitterHeld && !splitterButtonWasHeld && !intake.isSplitterMoving()) {
-            boolean started = splitterDeployed ? intake.retractSplitter() : intake.deploySplitter();
-            if (started) {
+        if (splitterHeld && !splitterButtonWasHeld) {
+            boolean commanded = splitterDeployed ? intake.retractSplitter() : intake.deploySplitter();
+            if (commanded) {
                 splitterDeployed = !splitterDeployed;
             }
         }
@@ -113,8 +113,7 @@ public abstract class BaseDriveTeleOp extends CommandOpMode {
         telemetry.addData("Intake", intake.isAvailable() ? "ready" : "no hardware - intake disabled");
         telemetry.addData("Intake Power Command", intake.getCommandedPower());
         telemetry.addData("Intake Power Actual", intake.getPower());
-        telemetry.addData("Splitter rotation command", splitterDeployed ? "deploy" : "retract / initially stopped");
-        telemetry.addData("Splitter timer active", intake.isSplitterMoving());
+        telemetry.addData("Splitter Position Command", intake.getSplitterPosition());
         telemetry.addData("Fire", !fireHeld ? "-"
                 : !gateOpen ? "waiting for shooter speed" : "gate open, feeding");
         telemetry.addData("Gate Position Command", gate.getPosition());
@@ -138,7 +137,7 @@ public abstract class BaseDriveTeleOp extends CommandOpMode {
         stopDrive();
         shooter.stop();
         intake.stop();
-        intake.stopSplitter();
+        intake.retractSplitter();
         gate.close();
     }
 }

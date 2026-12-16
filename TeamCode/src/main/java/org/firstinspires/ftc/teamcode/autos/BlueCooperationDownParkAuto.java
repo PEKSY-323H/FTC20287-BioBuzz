@@ -10,7 +10,6 @@ import com.seattlesolvers.solverslib.command.DeferredCommand;
 import com.seattlesolvers.solverslib.command.InstantCommand;
 import com.seattlesolvers.solverslib.command.SequentialCommandGroup;
 import com.seattlesolvers.solverslib.command.WaitCommand;
-import com.seattlesolvers.solverslib.command.WaitUntilCommand;
 
 import org.firstinspires.ftc.teamcode.autos.Points.Blue;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
@@ -26,8 +25,6 @@ public final class BlueCooperationDownParkAuto extends BaseAuto {
     public static double PARK_RESERVE_SECONDS = 4.0;
     public static long LONG_PATH_TIMEOUT_MS = 8000;
 
-    private boolean splitterDown;
-
     public BlueCooperationDownParkAuto() {
         super(Alliance.BLUE);
     }
@@ -39,7 +36,6 @@ public final class BlueCooperationDownParkAuto extends BaseAuto {
 
     @Override
     protected Command buildRoutine() {
-        splitterDown = false;
         Pose shoot1 = bluePose(Blue.SHOOT_1);
         Pose flowerPrep1 = bluePose(Blue.FLOWER_PREP_1);
         Pose flower1 = bluePose(Blue.FLOWER_1);
@@ -58,28 +54,15 @@ public final class BlueCooperationDownParkAuto extends BaseAuto {
                                 follow(startToShoot1),
                                 settleAt(shoot1),
                                 shoot(SHOOT_SECONDS)),
-                        new WaitUntilCommand(() -> !intake.isSplitterMoving()),
-                        new InstantCommand(() -> {
-                            if (intake.deploySplitter()) {
-                                splitterDown = true;
-                            }
-                        }, intake),
+                        deploySplitter(),
                         follow(shoot1ToFlowerPrep1),
-                        new WaitUntilCommand(() -> splitterDown && !intake.isSplitterMoving()),
                         intakeOn(),
                         follow(flowerPrep1ToFlower1),
                         new WaitCommand((long) (Math.max(0.0, FLOWER_SECONDS) * 1000))),
                         PARK_RESERVE_SECONDS),
                 new InstantCommand(shooter::stop, shooter),
                 intakeSlow(),
-                new InstantCommand(() -> {
-                    if (splitterDown) {
-                        intake.stopSplitter();
-                        if (intake.retractSplitter()) {
-                            splitterDown = false;
-                        }
-                    }
-                }, intake),
+                retractSplitter(),
                 // Build from the actual pose so an early cutoff can also go directly to STOP_1.
                 new DeferredCommand(() -> follow(line(follower.getPose(), park),
                         PATH_SPEED_FRACTION, LONG_PATH_TIMEOUT_MS), Collections.singletonList(follower)),

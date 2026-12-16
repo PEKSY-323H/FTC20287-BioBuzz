@@ -11,7 +11,7 @@ import com.seattlesolvers.solverslib.command.SubsystemBase;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Owns the intake motor and continuous-rotation splitter servo.
+ * Owns the intake motor and positional splitter servo.
  *
  * <p>Both devices are optional: when the intake is off the robot (maintenance, testing without
  * it) a missing device disables just that part instead of crashing INIT. With no intake motor
@@ -27,15 +27,11 @@ public final class Intake extends SubsystemBase {
     // Holds collected POLLEN in the intake while driving to a shooting position.
     public static double INTAKE_SLOW_POWER = 0.25;
     public static double OUTTAKE_POWER = -1.0;
-    // CR servo PWM commands: 0.5 is neutral; either side controls direction/speed.
-    public static double SPLITTER_DEPLOY_POSITION = 1;
-    public static double SPLITTER_RETRACT_POSITION = 0;
-    public static double SPLITTER_STOP_POSITION = 0.5;
-    // Measure each direction's travel time on the robot before use.
-    public static double SPLITTER_DEPLOY_SECONDS = 0.75;
-    public static double SPLITTER_RETRACT_SECONDS = 0.76;
+    // Initial position commands. Calibrate both endpoints for the installed linkage in Panels.
+    public static double SPLITTER_DEPLOY_POSITION = 0.6;
+    public static double SPLITTER_RETRACT_POSITION = 0.4;
+
     private final Servo splitter;
-    private long splitterDeadline;
     private final DcMotorEx intake;
     private double commandedPower;
 
@@ -46,7 +42,7 @@ public final class Intake extends SubsystemBase {
 
         if (splitter != null) {
             splitter.setDirection(Servo.Direction.FORWARD);
-            stopSplitter();
+            retractSplitter();
         }
         if (intake != null) {
             intake.setDirection(DcMotorSimple.Direction.REVERSE);
@@ -94,49 +90,23 @@ public final class Intake extends SubsystemBase {
     }
 
     public boolean deploySplitter() {
-        return setSplitterPosition(SPLITTER_DEPLOY_POSITION, SPLITTER_DEPLOY_SECONDS);
+        return setSplitterPosition(SPLITTER_DEPLOY_POSITION);
     }
 
     public boolean retractSplitter() {
-        return setSplitterPosition(SPLITTER_RETRACT_POSITION, SPLITTER_RETRACT_SECONDS);
+        return setSplitterPosition(SPLITTER_RETRACT_POSITION);
     }
 
-    /** Returns whether a timed movement was started; active movements cannot be replaced. */
-    private boolean setSplitterPosition(double position, double seconds) {
-        if (splitter == null) {
-            return false;
-        }
-        if (isSplitterMoving()) {
-            return false;
-        }
-        if (!Double.isFinite(position) || !Double.isFinite(seconds) || seconds <= 0) {
-            stopSplitter();
+    public double getSplitterPosition() {
+        return splitter == null ? Double.NaN : splitter.getPosition();
+    }
+
+    private boolean setSplitterPosition(double position) {
+        if (splitter == null || !Double.isFinite(position)) {
             return false;
         }
         splitter.setPosition(Math.max(0.0, Math.min(1.0, position)));
-        splitterDeadline = System.nanoTime() + (long) (seconds * 1e9);
         return true;
-    }
-
-    /** Timer state only, not measured mechanism motion. */
-    public boolean isSplitterMoving() {
-        return splitterDeadline != 0;
-    }
-
-    public void stopSplitter() {
-        splitterDeadline = 0;
-        if (splitter == null) {
-            return;
-        }
-        double neutral = Double.isFinite(SPLITTER_STOP_POSITION) ? SPLITTER_STOP_POSITION : 0.5;
-        splitter.setPosition(Math.max(0.0, Math.min(1.0, neutral)));
-    }
-
-    @Override
-    public void periodic() {
-        if (splitterDeadline != 0 && System.nanoTime() - splitterDeadline >= 0) {
-            stopSplitter();
-        }
     }
 
     /** Last successfully written command, not a measurement of mechanism motion. */

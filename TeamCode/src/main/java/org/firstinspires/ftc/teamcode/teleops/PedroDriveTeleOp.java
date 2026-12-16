@@ -40,11 +40,11 @@ public abstract class PedroDriveTeleOp extends BaseDriveTeleOp {
     private boolean shoot1WasHeld;
     private boolean shoot2WasHeld;
     private boolean turretModeButtonWasHeld;
-    private boolean turretRearLocked;
+    private boolean turretFrontLocked;
     private AutoHandoff handoff;
     // Picks the alliance CELL to aim at, keeping it across the midline (see Points.CellSelector).
     private final Points.CellSelector aimSelector = new Points.CellSelector();
-    // CELL the turret is currently aiming at; null until the first valid pose.
+    // CELL selected for auto-aim; null until the first valid pose.
     private Pose aimTarget;
 
     /**
@@ -85,7 +85,7 @@ public abstract class PedroDriveTeleOp extends BaseDriveTeleOp {
         // instead of freezing mid-turn (path completion is position-based, the heading may
         // still be converging). Stick input still takes over immediately via driverMoving.
         follower.holdEnd.set(true);
-        turretRearLocked = false;
+        turretFrontLocked = false;
     }
 
     @Override
@@ -114,7 +114,7 @@ public abstract class PedroDriveTeleOp extends BaseDriveTeleOp {
         if (!usingHandoff) {
             telemetry.addLine("Turret auto-aim starts from the configured START_* pose.");
         }
-        telemetry.addLine("D-pad left: toggle turret auto-aim / rear lock.");
+        telemetry.addLine("D-pad left: toggle turret auto-aim / front lock.");
         telemetry.addLine("B: shoot1. X: shoot2. Move a drive stick to cancel.");
         telemetry.addData("B shooting target", shootingTarget(true));
         telemetry.addData("X shooting target", shootingTarget(false));
@@ -157,18 +157,17 @@ public abstract class PedroDriveTeleOp extends BaseDriveTeleOp {
     protected final void updateTurret(Turret turret) {
         boolean modeButtonHeld = controls.isTurretModeToggleHeld();
         if (modeButtonHeld && !turretModeButtonWasHeld) {
-            turretRearLocked = !turretRearLocked;
+            turretFrontLocked = !turretFrontLocked;
         }
         turretModeButtonWasHeld = modeButtonHeld;
 
-        if (turretRearLocked) {
-            aimTarget = null;
-            turret.lockTurret();
-            return;
-        }
         Pose robotPose = follower.pose();
         if (robotPose != null) {
             aimTarget = aimSelector.select(alliance, robotPose.y());
+        }
+        if (turretFrontLocked) {
+            turret.lockTurret();
+        } else if (robotPose != null) {
             turret.aimAt(robotPose, aimTarget);
         }
         // No pose yet: keep the last command.
@@ -215,20 +214,27 @@ public abstract class PedroDriveTeleOp extends BaseDriveTeleOp {
             telemetry.addData("Raw right stick x (left=-1)", gamepad1.right_stick_x);
         }
         telemetry.addData("Alliance", alliance);
-        telemetry.addData("Turret mode", turretRearLocked ? "Rear lock" : "Auto-aim");
+        telemetry.addData("Turret mode", turretFrontLocked ? "Front lock" : "Auto-aim");
+        if (pose == null) {
+            telemetry.addData("Distance to CELL (in)", "Unavailable");
+            return;
+        }
         telemetry.addData("Field x (in)", pose.x());
         telemetry.addData("Field y (in)", pose.y());
         telemetry.addData("Field heading (deg)", Math.toDegrees(pose.heading()));
         if (aimTarget != null) {
             double dx = aimTarget.x() - pose.x();
             double dy = aimTarget.y() - pose.y();
+            telemetry.addData("Distance to CELL (in)", "%.1f", Math.hypot(dx, dy));
+            if (turretFrontLocked) {
+                return;
+            }
             // Robot-relative bearing the turret is being asked to point at; compare with the
             // physical turret and "Turret angle command (deg)" when calibrating the aim.
             double bearingDeg = AngleUnit.normalizeDegrees(
                     Math.toDegrees(Math.atan2(dy, dx) - pose.heading()));
             telemetry.addData("Aim target (in)", String.format(Locale.US,
                     "(%.1f, %.1f)", aimTarget.x(), aimTarget.y()));
-            telemetry.addData("Aim distance (in)", Math.hypot(dx, dy));
             telemetry.addData("Aim bearing (deg)", bearingDeg);
         }
     }

@@ -9,7 +9,6 @@ import com.seattlesolvers.solverslib.command.Command;
 import com.seattlesolvers.solverslib.command.InstantCommand;
 import com.seattlesolvers.solverslib.command.SequentialCommandGroup;
 import com.seattlesolvers.solverslib.command.WaitCommand;
-import com.seattlesolvers.solverslib.command.WaitUntilCommand;
 
 import org.firstinspires.ftc.teamcode.autos.Points.Blue;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
@@ -32,8 +31,6 @@ public final class BlueCooperationUpAuto extends BaseAuto {
     public static double PARK_RESERVE_SECONDS = 4.0;
     public static long LONG_PATH_TIMEOUT_MS = 8000;
 
-    private boolean splitterDown;
-
     public BlueCooperationUpAuto() {
         super(Alliance.BLUE);
     }
@@ -45,7 +42,6 @@ public final class BlueCooperationUpAuto extends BaseAuto {
 
     @Override
     protected Command buildRoutine() {
-        splitterDown = false;
         Pose start = startPose();
         Pose shoot2 = bluePose(Blue.SHOOT_2);
         Pose flowerPrep2 = bluePose(Blue.FLOWER_PREP_2);
@@ -71,9 +67,8 @@ public final class BlueCooperationUpAuto extends BaseAuto {
                                 settleAt(shoot2),
                                 waitSeconds(WAIT_BEFORE_FIRST_SHOOT_SECONDS),
                                 shoot(SHOOT_SECONDS)),
-                        lowerSplitter(),
+                        deploySplitter(),
                         follow(shoot2ToFlowerPrep2),
-                        new WaitUntilCommand(() -> splitterDown && !intake.isSplitterMoving()),
                         intakeOn(),
                         follow(flowerPrep2ToFlower2),
                         waitSeconds(FLOWER_SECONDS),
@@ -86,25 +81,8 @@ public final class BlueCooperationUpAuto extends BaseAuto {
                                 shoot(SHOOT_SECONDS))), PARK_RESERVE_SECONDS),
                 new InstantCommand(shooter::stop, shooter),
                 intakeOff(),
-                new InstantCommand(() -> {
-                    if (splitterDown) {
-                        intake.stopSplitter();
-                        if (intake.retractSplitter()) {
-                            splitterDown = false;
-                        }
-                    }
-                }, intake),
+                retractSplitter(),
                 follow(shoot2ToStop2, PATH_SPEED_FRACTION, LONG_PATH_TIMEOUT_MS));
-    }
-
-    private Command lowerSplitter() {
-        return new SequentialCommandGroup(
-                new WaitUntilCommand(() -> !intake.isSplitterMoving()),
-                new InstantCommand(() -> {
-                    if (!splitterDown && intake.deploySplitter()) {
-                        splitterDown = true;
-                    }
-                }, intake));
     }
 
     private static Command waitSeconds(double seconds) {

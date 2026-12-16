@@ -52,7 +52,7 @@ public final class GamepadConfig {
         return gamepad1.right_stick_x;
     }
 
-    /** D-pad left (press): toggle between turret auto-aim and rear lock. */
+    /** D-pad left (press): toggle between turret auto-aim and front lock. */
     public boolean isTurretModeToggleHeld() {
         return gamepad1.dpad_left;
     }

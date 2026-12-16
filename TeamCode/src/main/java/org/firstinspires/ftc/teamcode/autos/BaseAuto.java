@@ -169,7 +169,7 @@ public abstract class BaseAuto extends CommandOpMode {
         telemetry.addData("Alliance", alliance);
         telemetry.addData("AUTO time left (s)", secondsLeft());
         telemetry.addData("Routine running", routine.isScheduled());
-        telemetry.addData("Splitter timer active", intake.isSplitterMoving());
+        telemetry.addData("Splitter Position Command", intake.getSplitterPosition());
         addPoseTelemetry();
         telemetry.addData("Follower mode", follower.getMode());
         telemetry.addData("Path completion", follower.getCompletion());
@@ -200,7 +200,7 @@ public abstract class BaseAuto extends CommandOpMode {
 
     /** Attempts every stop even if one of them throws, then rethrows the first failure. */
     private void stopAll() {
-        Runnable[] stops = {turret::release, follower::stop, shooter::stop, intake::stop, intake::stopSplitter, gate::close};
+        Runnable[] stops = {turret::release, follower::stop, shooter::stop, intake::stop, intake::retractSplitter, gate::close};
         RuntimeException failure = null;
         for (Runnable stop : stops) {
             try {
@@ -374,13 +374,12 @@ public abstract class BaseAuto extends CommandOpMode {
         return new InstantCommand(shooter::shoot, shooter);
     }
 
-    /** Starts timed retraction without waiting, so it can run during the final path. */
+    protected final Command deploySplitter() {
+        return new InstantCommand(intake::deploySplitter, intake);
+    }
+
     protected final Command retractSplitter() {
-        return new InstantCommand(() -> {
-            // A park cutoff may interrupt deployment; allow retraction to replace it.
-            intake.stopSplitter();
-            intake.retractSplitter();
-        }, intake);
+        return new InstantCommand(intake::retractSplitter, intake);
     }
 
     protected final Command intakeOn() {

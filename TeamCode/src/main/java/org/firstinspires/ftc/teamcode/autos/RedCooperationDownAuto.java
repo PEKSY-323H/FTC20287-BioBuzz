@@ -9,7 +9,6 @@ import com.seattlesolvers.solverslib.command.Command;
 import com.seattlesolvers.solverslib.command.InstantCommand;
 import com.seattlesolvers.solverslib.command.SequentialCommandGroup;
 import com.seattlesolvers.solverslib.command.WaitCommand;
-import com.seattlesolvers.solverslib.command.WaitUntilCommand;
 
 import org.firstinspires.ftc.teamcode.autos.Points.Red;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
@@ -38,8 +37,6 @@ public final class RedCooperationDownAuto extends BaseAuto {
     // Interrupt collection, waits and shooting with this much AUTO time left for parking.
     public static double PARK_RESERVE_SECONDS = 4.0;
 
-    private boolean splitterDown;
-
     public RedCooperationDownAuto() {
         super(Alliance.RED);
     }
@@ -51,7 +48,6 @@ public final class RedCooperationDownAuto extends BaseAuto {
 
     @Override
     protected Command buildRoutine() {
-        splitterDown = false;
         Pose start = startPose();
         Pose shoot1 = redPose(Red.SHOOT_1);
         Pose flowerPrep1 = redPose(Red.FLOWER_PREP_1);
@@ -102,10 +98,8 @@ public final class RedCooperationDownAuto extends BaseAuto {
                                 settleAt(shoot1),
                                 waitSeconds(WAIT_AFTER_GARDEN_TO_SHOOT_1_SECONDS),
                                 shoot(SHOOT_SECONDS)),
-                        lowerSplitter(),
+                        deploySplitter(),
                         follow(shoot1ToFlowerPrep1),
-                        // As in Full Auto, never enter the FLOWER before deployment completes.
-                        new WaitUntilCommand(() -> splitterDown && !intake.isSplitterMoving()),
                         intakeOn(),
                         follow(flowerPrep1ToFlower1),
                         waitSeconds(FLOWER_SECONDS),
@@ -119,31 +113,11 @@ public final class RedCooperationDownAuto extends BaseAuto {
                 new InstantCommand(shooter::stop, shooter),
                 intakeOff(),
                 // Retract for parking, including an early cutoff during the FLOWER cycle.
-                retractLoweredSplitter(),
+                retractSplitter(),
                 follow(shoot1ToStop1, PATH_SPEED_FRACTION, LONG_PATH_TIMEOUT_MS));
     }
 
-    private Command lowerSplitter() {
-        return new SequentialCommandGroup(
-                new WaitUntilCommand(() -> !intake.isSplitterMoving()),
-                new InstantCommand(() -> {
-                    if (!splitterDown && intake.deploySplitter()) {
-                        splitterDown = true;
-                    }
-                }, intake));
-    }
 
-    /** Retract for parking if the FLOWER cycle deployed the splitter. */
-    private Command retractLoweredSplitter() {
-        return new InstantCommand(() -> {
-            if (splitterDown) {
-                intake.stopSplitter();
-                if (intake.retractSplitter()) {
-                    splitterDown = false;
-                }
-            }
-        }, intake);
-    }
 
     private static Command waitSeconds(double seconds) {
         return new WaitCommand((long) (Math.max(0.0, seconds) * 1000));

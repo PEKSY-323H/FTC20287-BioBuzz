@@ -10,7 +10,6 @@ import com.seattlesolvers.solverslib.command.Command;
 import com.seattlesolvers.solverslib.command.InstantCommand;
 import com.seattlesolvers.solverslib.command.SequentialCommandGroup;
 import com.seattlesolvers.solverslib.command.WaitCommand;
-import com.seattlesolvers.solverslib.command.WaitUntilCommand;
 
 import org.firstinspires.ftc.teamcode.autos.Points.Blue;
 import org.firstinspires.ftc.teamcode.utils.Alliance;
@@ -45,9 +44,6 @@ public final class BlueFullAuto extends BaseAuto {
     // PARK always gets its time.
     public static double PARK_RESERVE_SECONDS = 4.0;
 
-    // Like the TeleOp's splitterDeployed: whether the last splitter move started was down.
-    private boolean splitterDown;
-
     public BlueFullAuto() {
         super(Alliance.BLUE);
     }
@@ -59,7 +55,6 @@ public final class BlueFullAuto extends BaseAuto {
 
     @Override
     protected Command buildRoutine() {
-        splitterDown = false;
         Pose start1 = startPose();
         Pose shoot1 = bluePose(Blue.SHOOT_1);
         Pose flowerPrep1 = bluePose(Blue.FLOWER_PREP_1);
@@ -133,43 +128,19 @@ public final class BlueFullAuto extends BaseAuto {
         };
     }
 
-    /**
-     * Waits at the prep point until the splitter is fully down, then drives the last stretch to
-     * a FLOWER and stays FLOWER_SECONDS with collection power, then slows for loaded transport.
-     *
-     * <p>There is no timeout on the splitter wait: if the splitter never lowers (for example
-     * Intake.SPLITTER_DEPLOY_SECONDS is 0), the robot stays at the prep point until the
-     * PARK_RESERVE_SECONDS cutoff and then parks, rather than driving into the FLOWER.
-     */
+    /** Collects at the FLOWER after deployment was commanded on approach. */
     private Command collectAtFlower(Path path) {
         return new SequentialCommandGroup(
-                // Never start the FLOWER approach before the splitter has finished going down.
-                new WaitUntilCommand(() -> splitterDown && !intake.isSplitterMoving()),
                 intakeOn(),
                 follow(path),
                 new WaitCommand((long) (FLOWER_SECONDS * 1000)),
                 intakeSlow());
     }
 
-    /** Starts lowering the splitter, then follows the path while it moves on its timer. */
+    /** Commands deployment before following the approach path. */
     private Command lowerSplitterWhileFollowing(Path path, long timeoutMs) {
         return new SequentialCommandGroup(
-                lowerSplitter(),
+                deploySplitter(),
                 follow(path, PATH_SPEED_FRACTION, timeoutMs));
-    }
-
-    /**
-     * Lowers the splitter the same way the TeleOp's A press does: waits for any running splitter
-     * move to finish (where the TeleOp would ignore the press), then lowers it only if it is not
-     * already down; it only counts as down once the move started.
-     */
-    private Command lowerSplitter() {
-        return new SequentialCommandGroup(
-                new WaitUntilCommand(() -> !intake.isSplitterMoving()),
-                new InstantCommand(() -> {
-                    if (!splitterDown && intake.deploySplitter()) {
-                        splitterDown = true;
-                    }
-                }, intake));
     }
 }
